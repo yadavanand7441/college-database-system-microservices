@@ -8,11 +8,11 @@ import com.microservices.student.rest.model.Book;
 import com.microservices.student.rest.repositories.BookRepository;
 import com.microservices.student.rest.util.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Profile("student")
+
 @Service
 public class StudentConsumer {
 
@@ -26,6 +26,7 @@ public class StudentConsumer {
     }
 
     @KafkaListener(topics = Constants.BOOK_SERVICE_KAFKA_TOPICS, groupId = Constants.STUDENT_CONSUMER_GROUP)
+    @Transactional
     public void consumeBookEvent(String message) throws JsonProcessingException {
         JsonNode root = objectMapper.readTree(message);
         String eventType = root.get("eventType").asText();
@@ -36,7 +37,11 @@ public class StudentConsumer {
                 bookRepository.save(book);
                 AppLogger.info(StudentConsumer.class, "book saved in student database book table: " + book.getBookId());
             }
-            case "BOOK_DELETED" -> bookRepository.deleteById(book.getBookId());
+            case "BOOK_DELETED" -> {
+                bookRepository.deleteStudentLinksByBookId(book.getBookId());
+                bookRepository.deleteById(book.getBookId());
+                AppLogger.info(StudentConsumer.class, "book deleted from student database book table: " + book.getBookId());
+            }
             default -> AppLogger.info(StudentConsumer.class, "unknown event type: " + eventType);
         }
     }

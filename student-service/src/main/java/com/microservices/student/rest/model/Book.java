@@ -1,9 +1,10 @@
 package com.microservices.student.rest.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.List;
 
 @Getter
 @Setter
@@ -11,12 +12,17 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = "book")
+@Table(name = "book", schema = "student_schema")
 public class Book {
 
     @Id
     private String bookId;
     private String bookName;
     private String author;
-    private double price;
+    private Double price;
+
+    @ManyToMany(mappedBy = "studentBooks")
+    @ToString.Exclude
+    @JsonIgnore
+    private List<Student> students;
 }

@@ -65,10 +65,17 @@ public class StudentServiceImpl implements IStudentService {
     public Student updateStudentRecord(long studentId, Student student) {
         AppLogger.info(StudentServiceImpl.class, "Updating student with id " + studentId);
         try {
+            LocalDate dob = student.getStudentDateOfBirth();
+            if (dob != null) {
+                student.setAge(Period.between(dob, LocalDate.now()).getYears());
+            }
+
             Student updatedStudent = studentDao.updateStudentRecord(studentId, student);
-            int age = updatedStudent.getAge();
-            LocalDate dob = LocalDate.now().minusYears(age);
-            updatedStudent.setStudentDateOfBirth(dob);
+            if (dob != null) {
+                updatedStudent.setStudentDateOfBirth(dob);
+            } else if (updatedStudent.getAge() != null) {
+                updatedStudent.setStudentDateOfBirth(LocalDate.now().minusYears(updatedStudent.getAge()));
+            }
 
             // kafka event update
             studentProducer.sendStudentEvent(Constants.STUDENT_UPDATED, updatedStudent);

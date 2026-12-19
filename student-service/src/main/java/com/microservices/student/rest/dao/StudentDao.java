@@ -5,11 +5,13 @@ import com.microservices.student.rest.logging.AppLogger;
 import com.microservices.student.rest.model.Student;
 import com.microservices.student.rest.repositories.StudentRepository;
 import com.microservices.student.rest.util.Constants;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -51,9 +53,11 @@ public class StudentDao {
     }
 
     @CacheEvict(cacheNames = Constants.CACHE_STUDENT_SINGLE_RECORD, key = "#studentId")
+    @Transactional
     public Student deleteSingleStudentRecord(long studentId) {
         AppLogger.info(StudentDao.class, "DATABASE HIT: deleting student record with id: " + studentId);
         Student studentById = studentRepository.findById(studentId).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + studentId));
+        Hibernate.initialize(studentById.getStudentBooks());
         studentRepository.delete(studentById);
         AppLogger.debug(StudentDao.class, "Student record deleted successfully. Cache evicted for id: " + studentId);
         return studentById;
@@ -63,7 +67,9 @@ public class StudentDao {
     public Student updateStudentRecord(long studentId, Student student) {
         AppLogger.info(StudentDao.class, "DATABASE HIT: Updating student record");
         Student existingStudent = studentRepository.findById(studentId).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + studentId));
-        existingStudent.setAge(student.getAge());
+        if (student.getAge() != null) {
+            existingStudent.setAge(student.getAge());
+        }
         existingStudent.setStudentSection(student.getStudentSection());
         existingStudent.setStudentMarks(student.getStudentMarks());
         Student updatedStudent = studentRepository.save(existingStudent);
