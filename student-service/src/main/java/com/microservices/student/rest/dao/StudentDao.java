@@ -64,9 +64,11 @@ public class StudentDao {
     }
 
     @CachePut(cacheNames = Constants.CACHE_STUDENT_SINGLE_RECORD, key = "#studentId")
+    @Transactional
     public Student updateStudentRecord(long studentId, Student student) {
         AppLogger.info(StudentDao.class, "DATABASE HIT: Updating student record");
         Student existingStudent = studentRepository.findById(studentId).orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + studentId));
+        Hibernate.initialize(existingStudent.getStudentBooks());
         if (student.getAge() != null) {
             existingStudent.setAge(student.getAge());
         }

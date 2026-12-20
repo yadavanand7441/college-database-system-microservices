@@ -27,19 +27,21 @@ public class StudentProducer {
 
     public void sendStudentEvent(String eventType, Student student) {
         try {
-            Map<String, Object> headers = new HashMap<>();
-            headers.put("eventType", eventType);
-            headers.put("eventId", UUID.randomUUID().toString());
-            headers.put("timestamp", Instant.now().toString());
-            headers.put("data", student);
+            Map<String, Object> event = new HashMap<>();
+            event.put("eventType", eventType);
+            event.put("eventId", UUID.randomUUID().toString());
+            event.put("eventTimeStamp", Instant.now().toString());
+            event.put("data", student);
 
-            String message = objectMapper.writeValueAsString(eventType);
-            kafkaTemplate.send(Constants.STUDENT_SERVICE_KAFKA_TOPICS, student.getStudentId() + message)
+            String message = objectMapper.writeValueAsString(event);
+            kafkaTemplate.send(Constants.STUDENT_SERVICE_KAFKA_TOPICS, String.valueOf(student.getStudentId()), message)
                     .whenComplete((result, ex) -> {
                         if (ex != null) {
-                            AppLogger.error(StudentProducer.class, "failed to send " + eventType + " for bookId: " + student.getStudentId(), ex);
+                            AppLogger.error(StudentProducer.class, "failed to send " + eventType
+                                    + " for studentId: " + student.getStudentId(), ex);
                         } else {
-                            AppLogger.info(StudentProducer.class, "sent " + eventType + " for bookId: " + student.getStudentId()
+                            AppLogger.info(StudentProducer.class, "sent " + eventType
+                                    + " for studentId: " + student.getStudentId()
                                     + " partition: " + result.getRecordMetadata().partition()
                                     + " offset: " + result.getRecordMetadata().offset());
                         }
